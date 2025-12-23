@@ -1,0 +1,25 @@
+# Dockerfile for Notification Service
+# This creates a containerized environment for the notification microservice
+
+# Use Node.js version 18 as the base image
+FROM node:18
+
+# Set working directory inside the container
+WORKDIR /app
+
+# Copy package.json and package-lock.json first
+# This allows Docker to cache npm install layer if dependencies haven't changed
+COPY package*.json ./
+
+# Install all npm dependencies defined in package.json
+RUN npm install
+
+# Copy all application source code to the container
+COPY . .
+
+# Expose port 3002 to allow external access to the service
+EXPOSE 3002
+
+# Define the command to run when container starts
+# Starts the Node.js application
+CMD ["node", "index.js"]

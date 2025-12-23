@@ -1,0 +1,59 @@
+
+# Docker Compose configuration for Node.js Microservices Architecture
+# This file orchestrates multiple services: MongoDB, RabbitMQ, and three Node.js microservices
+
+services:
+  # MongoDB Database Service
+  # Provides persistent data storage for user and task services
+  mongo:
+    image: mongo:4.                          # MongoDB version 4.x official image
+    container_name: mongo                     # Custom container name for easy reference
+    ports:
+      - 27017:27017                           # Expose MongoDB default port to host machine
+    volumes:
+      - mongo-data:/data/db                   # Persist MongoDB data to named volume
+
+  # RabbitMQ Message Broker Service
+  # Enables asynchronous communication between microservices
+  rabbitmq:
+    image: rabbitmq:3-management              # RabbitMQ with management UI plugin
+    container_name: rabbitmq                  # Custom container name for easy reference
+    ports:
+      - 5672:5672                             # AMQP protocol port for message queuing
+      - 15672:15672                           # Management UI accessible at http://localhost:15672
+
+  # User Service - Microservice for managing user data
+  # Handles user CRUD operations and stores data in MongoDB
+  user-service:
+    build: ./user-service                     # Build from Dockerfile in user-service directory
+    container_name: user-service              # Custom container name for easy reference
+    ports:
+      - 3000:3000                             # Expose service on port 3000
+    depends_on:
+      - mongo                                 # Ensure MongoDB starts before user-service
+
+  # Task Service - Microservice for managing tasks
+  # Handles task CRUD operations and publishes events to RabbitMQ
+  task-service:
+    build: ./task-service                     # Build from Dockerfile in task-service directory
+    container_name: task-service              # Custom container name for easy reference
+    ports:
+      - 3001:3001                             # Expose service on port 3001
+    depends_on:
+      - mongo                                 # Ensure MongoDB starts before task-service
+      - rabbitmq                              # Ensure RabbitMQ starts before task-service
+
+  # Notification Service - Microservice for handling notifications
+  # Consumes task events from RabbitMQ and processes notifications
+  notification-service:
+    build: ./notification-service             # Build from Dockerfile in notification-service directory
+    container_name: notification-service      # Custom container name for easy reference
+    ports:
+      - 3002:3002                             # Expose service on port 3002
+    depends_on:
+      - rabbitmq                              # Ensure RabbitMQ starts before notification-service
+
+# Named volumes for data persistence
+volumes:
+  mongo-data:                                 # Persistent volume for MongoDB data
+  
